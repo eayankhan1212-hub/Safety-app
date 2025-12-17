@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>User Panel – Safety App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}
+    body{
+      background:radial-gradient(circle at top,#0f2027,#000);
+      color:#fff;min-height:100vh;
+    }
+
+    .container{max-width:420px;margin:auto;padding:20px}
+
+    h1{text-align:center;color:#00e5ff;text-shadow:0 0 15px #00e5ff;margin:20px 0}
+
+    .card{
+      background:#111;border-radius:16px;padding:20px;
+      box-shadow:0 0 25px rgba(0,229,255,.4);
+      margin-top:20px;
+    }
+
+    input,textarea,button{
+      width:100%;padding:14px;margin-top:12px;
+      border:none;border-radius:10px;font-size:15px;
+    }
+
+    input,textarea{background:#222;color:white}
+
+    button{
+      background:linear-gradient(45deg,#00e5ff,#2196f3);
+      color:white;font-weight:bold;cursor:pointer;
+      box-shadow:0 0 15px rgba(0,229,255,.6);
+    }
+
+    button:hover{transform:scale(1.02)}
+
+    .hidden{display:none}
+
+    .sos{
+      width:200px;height:200px;border-radius:50%;
+      background:radial-gradient(circle,#ff1744,#b00020);
+      margin:40px auto;display:flex;align-items:center;justify-content:center;
+      font-size:32px;font-weight:bold;
+      box-shadow:0 0 40px red;cursor:pointer;
+      animation:pulse 1.5s infinite;
+    }
+
+    @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
+
+    .info{margin-top:20px;text-align:center;color:#aaa}
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- USER FORM -->
+  <div class="card" id="formBox">
+    <h1>User Details</h1>
+    <input id="name" placeholder="Full Name">
+    <input id="phone" placeholder="Phone Number">
+    <input id="mobile" placeholder="Mobile Model Name">
+    <textarea id="address" placeholder="Full Address"></textarea>
+    <button onclick="submitForm()">Submit & Continue</button>
+    <p id="msg"></p>
+  </div>
+
+  <!-- MAIN PANEL -->
+  <div class="card hidden" id="mainBox">
+    <h1>Emergency Panel</h1>
+    <div class="sos" onclick="sendSOS()">SOS</div>
+
+    <div class="info">
+      📞 Emergency Numbers<br>
+      Police: 100 | Ambulance: 108 | Women: 181
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyD9alkYh3Q5jKu82sdK5Ki0xfnimIX9K9c",
+    authDomain: "saftey-f0672.firebaseapp.com",
+    databaseURL: "https://saftey-f0672-default-rtdb.firebaseio.com",
+    projectId: "saftey-f0672",
+    storageBucket: "saftey-f0672.appspot.com",
+    messagingSenderId: "145742430174",
+    appId: "1:145742430174:web:3fd78b5db81bebaad4274f"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  const formBox = document.getElementById('formBox');
+  const mainBox = document.getElementById('mainBox');
+  const msg = document.getElementById('msg');
+
+  const name = document.getElementById('name');
+  const phone = document.getElementById('phone');
+  const mobile = document.getElementById('mobile');
+  const address = document.getElementById('address');
+
+  let userId = localStorage.getItem('userId');
+  let userData = JSON.parse(localStorage.getItem('userData'));
+
+  if(userId && userData){
+    formBox.classList.add('hidden');
+    mainBox.classList.remove('hidden');
+  }
+
+  function submitForm(){
+    if(!name.value || !phone.value || !mobile.value || !address.value){
+      msg.innerText = 'Please fill all fields';
+      return;
+    }
+
+    if(!userId){
+      userId = db.ref('users').push().key;
+    }
+
+    userData = {
+      name: name.value,
+      phone: phone.value,
+      mobile: mobile.value,
+      address: address.value
+    };
+
+    localStorage.setItem('userId', userId);
+    localStorage.setItem('userData', JSON.stringify(userData));
+
+    formBox.style.display = 'none';
+    mainBox.style.display = 'block';
+
+    msg.innerText = '';
+  }
+
+  function sendSOS(){
+    navigator.geolocation.getCurrentPosition(pos=>{
+      const d = new Date();
+      db.ref('emergencies/'+userId).set({
+        ...userData,
+        lat:pos.coords.latitude,
+        lng:pos.coords.longitude,
+        date:d.toLocaleDateString(),
+        time:d.toLocaleTimeString(),
+        status:'ACTIVE'
+      });
+      alert('Emergency sent successfully!');
+    },()=>alert('Location permission required'));
+  }
+</script>
+
+</body>
+</html>
